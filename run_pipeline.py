@@ -1,28 +1,4 @@
-#!/usr/bin/env python3
-"""
-Оркестратор конвеєра  OLTP (PostgreSQL) -> Data Lake (CSV/Parquet) -> DWH (Star Schema) -> вітрини BI.
 
-Команди (запускати з КОРЕНЯ репозиторію):
-    python 07_orchestration/run_pipeline.py setup [--with-rls]     # один раз: БД customers_dwh, таблиці, ролі
-    python 07_orchestration/run_pipeline.py run [--as-of YYYY-MM-DD] [--with-oltp-load] [--only step1,step2]
-    python 07_orchestration/run_pipeline.py status                 # останні запуски з etl_log
-    python 07_orchestration/run_pipeline.py check                  # перевірки сховища + тест ролей
-
-Кроки `run` (виконуються послідовно; кожен пишеться в etl.etl_log):
-    0  oltp_load           (опційно, --with-oltp-load) скрипт Data Engineer 01_oltp_postgres/load_oltp.py
-    1  extract_oltp        OLTP -> data/lake/raw/<table>/load_date=<as_of>/<table>.csv  (один знімок, REPEATABLE READ)
-    2  lake_to_parquet     raw CSV -> data/lake/curated/... Parquet (orders партиціоновано за order_month)
-    3  load_staging        raw CSV -> staging.* (TRUNCATE + COPY в одній транзакції)
-    4  data_quality        перевірки -> etl.rejected_rows
-    5  dim_date            календар
-    6  dim_product         SCD1 + рекурсивний CTE для ієрархії категорій
-    7  dim_customer_scd2   SCD Type 2
-    8  sales_fact          upsert факту з point-in-time lookup клієнта
-    9  refresh_marts       оновлення materialized views для Power BI
-
-Якщо крок падає: його транзакція відкочується, крок = FAILED, наступні = SKIPPED, запуск = FAILED.
-Повторний запуск безпечний (ідемпотентний): дані в DWH не дублюються.
-"""
 from __future__ import annotations
 
 import argparse
