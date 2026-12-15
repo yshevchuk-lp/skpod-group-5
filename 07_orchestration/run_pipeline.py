@@ -1,28 +1,4 @@
-#!/usr/bin/env python3
-"""
-Оркестратор конвеєра  OLTP (PostgreSQL) -> Data Lake (CSV/Parquet) -> DWH (Star Schema) -> вітрини BI.
 
-Команди (запускати з КОРЕНЯ репозиторію):
-    python 07_orchestration/run_pipeline.py setup [--with-rls]     # один раз: БД customers_dwh, таблиці, ролі
-    python 07_orchestration/run_pipeline.py run [--as-of YYYY-MM-DD] [--with-oltp-load] [--only step1,step2]
-    python 07_orchestration/run_pipeline.py status                 # останні запуски з etl_log
-    python 07_orchestration/run_pipeline.py check                  # перевірки сховища + тест ролей
-
-Кроки `run` (виконуються послідовно; кожен пишеться в etl.etl_log):
-    0  oltp_load           (опційно, --with-oltp-load) скрипт Data Engineer 01_oltp_postgres/load_oltp.py
-    1  extract_oltp        OLTP -> data/lake/raw/<table>/load_date=<as_of>/<table>.csv  (один знімок, REPEATABLE READ)
-    2  lake_to_parquet     CSV -> Parquet: скрипт Data Engineer (PARQUET_SCRIPT=03_data_lake/export_to_datalake.py) або вбудована конвертація
-    3  load_staging        raw CSV -> staging.* (TRUNCATE + COPY в одній транзакції)
-    4  data_quality        перевірки -> etl.rejected_rows
-    5  dim_date            календар
-    6  dim_product         SCD1 + рекурсивний CTE для ієрархії категорій
-    7  dim_customer_scd2   SCD Type 2
-    8  sales_fact          upsert факту з point-in-time lookup клієнта
-    9  refresh_marts       оновлення materialized views для Power BI
-
-Якщо крок падає: його транзакція відкочується, крок = FAILED, наступні = SKIPPED, запуск = FAILED.
-Повторний запуск безпечний (ідемпотентний): дані в DWH не дублюються.
-"""
 from __future__ import annotations
 
 import argparse
@@ -72,15 +48,12 @@ DWH_CONFIG = {
 }
 LAKE_DIR = ROOT / _env("LAKE_DIR", None, "data/lake")
 PARQUET_CODEC = _env("PARQUET_CODEC", None, "zstd")
-# Власний скрипт Data Engineer для конвертації CSV -> Parquet (шлях відносно кореня репозиторію).
-# Якщо не задано - використовується вбудована конвертація нижче.
 PARQUET_SCRIPT = _env("PARQUET_SCRIPT", None, "")
 
 SQL_DIR = ROOT / "05_dwh" / "sql"
 ROLES_DIR = ROOT / "06_roles_access"
 PIPELINE_LOCK_KEY = 2026_12_05  # ключ advisory lock: два запуски одночасно не стартують
 
-# Колонки, які витягуємо з OLTP (= колонки staging-таблиць, без dq_*)
 SOURCE_TABLES: dict[str, list[str]] = {
     "categories": ["category_id", "category_name", "parent_category_id"],
     "products": ["product_id", "product_name", "category_id", "base_price_usd"],
@@ -131,7 +104,6 @@ class RunContext:
 
 
 def run_sql_step(ctx: RunContext, sql_file: Path) -> dict:
-    """Виконує SQL-файл ETL в ОДНІЙ транзакції. Останній SELECT файлу повертає лічильники."""
     conn = connect(DWH_CONFIG)
     try:
         with conn:  # commit при успіху, rollback при помилці
@@ -152,7 +124,7 @@ def run_sql_step(ctx: RunContext, sql_file: Path) -> dict:
 # Кроки
 # ----------------------------------------------------------------------------
 def step_oltp_load(ctx: RunContext) -> dict:
-    """Крок Data Engineer: завантаження CSV у OLTP (його скрипт ідемпотентний: ON CONFLICT DO NOTHING)."""
+   
     script = ROOT / "01_oltp_postgres" / "load_oltp.py"
     res = subprocess.run([sys.executable, str(script)], cwd=ROOT, capture_output=True, text=True,
                          encoding="utf-8", errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"})
@@ -185,8 +157,6 @@ def step_extract_oltp(ctx: RunContext) -> dict:
 
 
 def run_parquet_script(ctx: RunContext) -> dict:
-    """Запускає скрипт Data Engineer (PARQUET_SCRIPT). Він отримує параметри через змінні середовища:
-    RAW_DIR (папка raw CSV цього запуску), LAKE_DIR, LOAD_DATE, PARQUET_CODEC, RUN_ID."""
     script = ROOT / PARQUET_SCRIPT
     if not script.exists():
         raise FileNotFoundError(f"PARQUET_SCRIPT не знайдено: {script}")
@@ -209,8 +179,6 @@ def run_parquet_script(ctx: RunContext) -> dict:
 
 
 def step_lake_to_parquet(ctx: RunContext) -> dict:
-    """raw CSV -> curated Parquet. orders партиціоновано за order_month.
-    Примітка: якщо Data Engineer має власний скрипт конвертації - підставте його виклик тут."""
     if PARQUET_SCRIPT:
         return run_parquet_script(ctx)
 
@@ -425,8 +393,6 @@ def cmd_setup(args) -> int:
     conn.close()
 
     # 3. Право читати джерело для etl_user
-    # Чи існує база-джерело? Перевіряємо через службову базу postgres: підключення до неіснуючої бази
-    # на Windows з не-UTF8 локаллю дає UnicodeDecodeError замість зрозумілої помилки.
     admin = connect(OLTP_CONFIG, dbname="postgres")
     admin.autocommit = True
     with admin.cursor() as cur:
