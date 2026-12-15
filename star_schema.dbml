@@ -1,0 +1,117 @@
+// ERD Star Schema - вставте цей текст на https://dbdiagram.io/d  (Export -> PNG для звіту)
+Project customers_dwh {
+  database_type: 'PostgreSQL'
+  Note: 'Star Schema: sales_fact + dim_date, dim_product, dim_customer (SCD Type 2)'
+}
+
+Table dwh.dim_date {
+  date_key int [pk, note: 'YYYYMMDD']
+  full_date date [unique, not null]
+  year int
+  quarter int
+  month int
+  month_name varchar
+  year_month char(7)
+  week_of_year int
+  day_of_month int
+  day_of_week int
+  day_name varchar
+  is_weekend boolean
+}
+
+Table dwh.dim_product {
+  product_sk serial [pk]
+  product_id int [unique, not null, note: 'natural key (OLTP)']
+  product_name varchar
+  category_id int
+  category_name varchar
+  top_category_name varchar
+  category_level int
+  category_path text [note: 'рекурсивний CTE']
+  base_price_usd numeric
+  Note: 'SCD Type 1'
+}
+
+Table dwh.dim_customer {
+  customer_sk bigserial [pk]
+  customer_id varchar [not null, note: 'natural key (OLTP)']
+  country varchar [note: 'SCD2']
+  membership_tier varchar [note: 'SCD2']
+  newsletter_subscribed boolean [note: 'SCD2']
+  churned boolean [note: 'SCD2']
+  age int [note: 'SCD1']
+  age_group varchar [note: 'generated']
+  gender varchar [note: 'SCD1']
+  acquisition_channel varchar [note: 'SCD1']
+  registration_date date [note: 'SCD1']
+  scd2_hash char(32)
+  valid_from date [not null]
+  valid_to date [not null, default: '9999-12-31']
+  is_current boolean [not null]
+  Note: 'SCD Type 2: одна актуальна версія на customer_id'
+}
+
+Table dwh.sales_fact {
+  sales_sk bigserial [pk]
+  order_id varchar [unique, not null, note: 'degenerate dim, ключ ідемпотентності']
+  order_date_key int [not null]
+  delivery_date_key int
+  customer_sk bigint [not null]
+  product_sk int [not null]
+  order_status varchar
+  payment_method varchar
+  device_used varchar
+  returned boolean
+  is_repeat_customer boolean
+  quantity int
+  unit_price_usd numeric
+  subtotal_usd numeric
+  discount_pct numeric
+  discount_amount_usd numeric
+  shipping_fee_usd numeric
+  tax_amount_usd numeric
+  total_amount_usd numeric
+  customer_rating numeric
+  delivery_days int
+  session_duration_minutes numeric
+  pages_viewed_before_purchase int
+}
+
+Ref: dwh.sales_fact.order_date_key > dwh.dim_date.date_key
+Ref: dwh.sales_fact.delivery_date_key > dwh.dim_date.date_key
+Ref: dwh.sales_fact.customer_sk > dwh.dim_customer.customer_sk
+Ref: dwh.sales_fact.product_sk > dwh.dim_product.product_sk
+
+// Службові таблиці конвеєра
+Table etl.etl_run {
+  run_id bigserial [pk]
+  as_of_date date
+  status varchar
+  started_at timestamptz
+  finished_at timestamptz
+  triggered_by text
+}
+Table etl.etl_log {
+  log_id bigserial [pk]
+  run_id bigint
+  step_order int
+  step_name text
+  status varchar
+  rows_read bigint
+  rows_inserted bigint
+  rows_updated bigint
+  rows_rejected bigint
+  details jsonb
+  error_message text
+}
+Table etl.rejected_rows {
+  reject_id bigserial [pk]
+  run_id bigint
+  source_table text
+  natural_key text
+  severity varchar
+  reason text
+  raw_row jsonb
+}
+Ref: etl.etl_log.run_id > etl.etl_run.run_id
+Ref: etl.rejected_rows.run_id > etl.etl_run.run_id
