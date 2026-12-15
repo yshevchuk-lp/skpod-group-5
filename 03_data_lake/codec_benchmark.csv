@@ -1,0 +1,5 @@
+codec,size_kb,vs_csv_ratio,write_ms,read_ms
+none,1342.8,2.57,317.2,510.5
+snappy,930.2,3.71,51.6,28.0
+gzip,731.1,4.72,194.9,31.4
+zstd,699.7,4.93,53.5,33.2
