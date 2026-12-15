@@ -1,28 +1,4 @@
-#!/usr/bin/env python3
-"""
-Оркестратор конвеєра  OLTP (PostgreSQL) -> Data Lake (CSV/Parquet) -> DWH (Star Schema) -> вітрини BI.
 
-Команди (запускати з КОРЕНЯ репозиторію):
-    python 07_orchestration/run_pipeline.py setup [--with-rls]     # один раз: БД customers_dwh, таблиці, ролі
-    python 07_orchestration/run_pipeline.py run [--as-of YYYY-MM-DD] [--with-oltp-load] [--only step1,step2]
-    python 07_orchestration/run_pipeline.py status                 # останні запуски з etl_log
-    python 07_orchestration/run_pipeline.py check                  # перевірки сховища + тест ролей
-
-Кроки `run` (виконуються послідовно; кожен пишеться в etl.etl_log):
-    0  oltp_load               (опційно, --with-oltp-load) 01_oltp_postgres/load_oltp.py (CSV -> OLTP)
-    1  extract_oltp            OLTP -> data/lake/raw/<table>/load_date=<as_of>/<table>.csv  (один знімок, REPEATABLE READ)
-    2  lake_to_parquet         raw CSV -> data/lake/curated/... Parquet (customers партиціоновано за registration_year)
-    3  load_staging            raw CSV -> staging.* (TRUNCATE + COPY в одній транзакції)
-    4  data_quality            перевірки -> etl.rejected_rows
-    5  dim_date                календар
-    6  dim_category            SCD1 + рекурсивний CTE для ієрархії категорій
-    7  dim_customer_scd2       SCD Type 2
-    8  customer_activity_fact  upsert знімка активності з point-in-time lookup клієнта
-    9  refresh_marts           оновлення materialized views для Power BI
-
-Якщо крок падає: його транзакція відкочується, крок = FAILED, наступні = SKIPPED, запуск = FAILED.
-Повторний запуск безпечний (ідемпотентний): дані в DWH не дублюються.
-"""
 from __future__ import annotations
 
 import argparse
@@ -41,9 +17,8 @@ import psycopg2
 from psycopg2.extras import Json
 from dotenv import load_dotenv
 
-# ----------------------------------------------------------------------------
 # Конфігурація
-# ----------------------------------------------------------------------------
+
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
 
@@ -89,9 +64,8 @@ SOURCE_TABLES: dict[str, list[str]] = {
 SOURCE_ORDER_BY = {"categories": "category_id", "customers": "customer_id"}
 
 
-# ----------------------------------------------------------------------------
 # Допоміжне
-# ----------------------------------------------------------------------------
+
 def connect(cfg: dict, dbname: str | None = None):
     params = dict(cfg)
     if dbname:
@@ -147,11 +121,9 @@ def run_sql_step(ctx: RunContext, sql_file: Path) -> dict:
         conn.close()
 
 
-# ----------------------------------------------------------------------------
 # Кроки
-# ----------------------------------------------------------------------------
+
 def step_oltp_load(ctx: RunContext) -> dict:
-    """Крок Data Engineer: завантаження CSV у OLTP (його скрипт ідемпотентний: ON CONFLICT DO NOTHING)."""
     script = ROOT / "01_oltp_postgres" / "load_oltp.py"
     res = subprocess.run([sys.executable, str(script)], cwd=ROOT, capture_output=True, text=True)
     if res.returncode != 0:
@@ -183,9 +155,6 @@ def step_extract_oltp(ctx: RunContext) -> dict:
 
 
 def step_lake_to_parquet(ctx: RunContext) -> dict:
-    """raw CSV -> curated Parquet. customers партиціоновано за registration_year.
-    Кодек за замовчуванням zstd (кращий коефіцієнт стиснення за snappy при швидкому читанні).
-    Примітка: якщо Data Engineer має власний скрипт конвертації - підставте його виклик тут."""
     import pandas as pd
     import pyarrow as pa
     import pyarrow.parquet as pq
@@ -271,9 +240,8 @@ STEPS = [
 ]
 
 
-# ----------------------------------------------------------------------------
 # Журнал (etl_run / etl_log)
-# ----------------------------------------------------------------------------
+
 def log_step_start(ctx: RunContext, order: int, name: str) -> int:
     with ctx.log_conn.cursor() as cur:
         cur.execute(
@@ -303,9 +271,8 @@ def log_step_skipped(ctx: RunContext, order: int, name: str, reason: str):
                VALUES (%s, %s, %s, 'SKIPPED', clock_timestamp(), %s)""", (ctx.run_id, order, name, reason))
 
 
-# ----------------------------------------------------------------------------
 # Команди
-# ----------------------------------------------------------------------------
+
 def cmd_run(args) -> int:
     as_of = dt.date.fromisoformat(args.as_of) if args.as_of else dt.date.today()
     only = set(s.strip() for s in args.only.split(",")) if args.only else None
