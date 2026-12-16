@@ -1,9 +1,3 @@
--- =====================================================================
--- 05_dwh / 02_staging.sql
--- Staging-таблиці повторюють структуру OLTP (01_oltp_postgres/schema.sql)
--- без PK/FK: сюди потрапляє все "як є", а перевірки робить крок data_quality.
--- Колонки dq_errors / dq_warnings заповнює 10_data_quality.sql.
--- =====================================================================
 
 CREATE TABLE IF NOT EXISTS staging.stg_categories (
     category_id         INT,
