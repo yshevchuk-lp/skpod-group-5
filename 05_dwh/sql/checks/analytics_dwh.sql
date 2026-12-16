@@ -1,8 +1,3 @@
--- =====================================================================
--- 05_dwh / checks / analytics_dwh.sql   (база customers_dwh)
--- Запити для перевірки та демонстрації роботи сховища.
--- =====================================================================
-
 -- 1. Історія SCD2: клієнти, у яких є кілька версій
 SELECT customer_id, customer_sk, country, membership_tier, newsletter_subscribed, churned,
        valid_from, valid_to, is_current
