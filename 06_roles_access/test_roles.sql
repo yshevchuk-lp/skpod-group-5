@@ -1,10 +1,3 @@
--- =====================================================================
--- 06_roles_access / test_roles.sql   (база customers_dwh, запускати як postgres/admin)
--- Автоматична перевірка прав: для кожної ролі пробуємо дію і порівнюємо з очікуванням.
--- Кожна дія виконується у вкладеній транзакції й одразу відкочується - дані не змінюються.
--- Запуск: python 07_orchestration/run_pipeline.py check   (або в pgAdmin / psql)
--- =====================================================================
-
 CREATE OR REPLACE FUNCTION pg_temp.try_as(p_role TEXT, p_sql TEXT, p_expect_allowed BOOLEAN)
 RETURNS TEXT
 LANGUAGE plpgsql
