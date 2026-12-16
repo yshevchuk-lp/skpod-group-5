@@ -17,9 +17,9 @@ import psycopg2
 from psycopg2.extras import Json
 from dotenv import load_dotenv
 
-# ----------------------------------------------------------------------------
+
 # Конфігурація
-# ----------------------------------------------------------------------------
+
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
 
@@ -69,9 +69,9 @@ SOURCE_ORDER_BY = {"categories": "category_id", "products": "product_id",
                    "customers": "customer_id", "orders": "order_id"}
 
 
-# ----------------------------------------------------------------------------
+
 # Допоміжне
-# ----------------------------------------------------------------------------
+
 def connect(cfg: dict, dbname: str | None = None):
     params = dict(cfg)
     if dbname:
@@ -120,9 +120,8 @@ def run_sql_step(ctx: RunContext, sql_file: Path) -> dict:
         conn.close()
 
 
-# ----------------------------------------------------------------------------
 # Кроки
-# ----------------------------------------------------------------------------
+
 def step_oltp_load(ctx: RunContext) -> dict:
    
     script = ROOT / "01_oltp_postgres" / "load_oltp.py"
@@ -268,9 +267,8 @@ STEPS = [
 ]
 
 
-# ----------------------------------------------------------------------------
 # Журнал (etl_run / etl_log)
-# ----------------------------------------------------------------------------
+
 def log_step_start(ctx: RunContext, order: int, name: str) -> int:
     with ctx.log_conn.cursor() as cur:
         cur.execute(
@@ -300,9 +298,8 @@ def log_step_skipped(ctx: RunContext, order: int, name: str, reason: str):
                VALUES (%s, %s, %s, 'SKIPPED', clock_timestamp(), %s)""", (ctx.run_id, order, name, reason))
 
 
-# ----------------------------------------------------------------------------
 # Команди
-# ----------------------------------------------------------------------------
+
 def cmd_run(args) -> int:
     as_of = dt.date.fromisoformat(args.as_of) if args.as_of else dt.date.today()
     only = set(s.strip() for s in args.only.split(",")) if args.only else None
