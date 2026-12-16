@@ -1,10 +1,4 @@
--- =====================================================================
--- 05_dwh / etl / 21_dim_product.sql
--- dim_product = SCD Type 1 (атрибути перезаписуються).
--- Ієрархія категорій розгортається рекурсивним CTE -> category_path, category_level.
--- Ідемпотентно: INSERT ... ON CONFLICT (product_id) DO UPDATE
---               оновлюємо лише якщо щось реально змінилось (IS DISTINCT FROM).
--- =====================================================================
+
 WITH RECURSIVE cat_tree AS (
     SELECT category_id, category_name, parent_category_id,
            1                    AS category_level,
