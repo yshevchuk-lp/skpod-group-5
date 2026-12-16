@@ -1,12 +1,3 @@
--- =====================================================================
--- 05_dwh / etl / 10_data_quality.sql
--- Перевірки якості staging-даних.
---   ERROR   -> рядок не йде далі (dq_errors IS NOT NULL) і потрапляє в etl.rejected_rows
---   WARNING -> рядок виправляється (напр. age -> NULL), завантажується, і теж логується
--- Параметри сесії (ставить оркестратор, для ручного запуску - SET):
---   SET etl.run_id = '1';  SET etl.as_of_date = '2026-12-14';
--- Останній SELECT повертає лічильники для etl_log.
--- =====================================================================
 
 -- 0. Скидаємо позначки (на випадок повторного запуску кроку)
 UPDATE staging.stg_categories SET dq_errors = NULL, dq_warnings = NULL WHERE dq_errors IS NOT NULL OR dq_warnings IS NOT NULL;
