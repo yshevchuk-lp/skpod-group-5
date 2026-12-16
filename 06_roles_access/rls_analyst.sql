@@ -1,12 +1,3 @@
--- =====================================================================
--- 06_roles_access / rls_analyst.sql   (ОПЦІОНАЛЬНО, база customers_dwh)
--- Row-Level Security: аналітик бачить у dwh.sales_fact лише продажі клієнтів
--- з країн, дозволених йому в security.analyst_country_access.
--- Застосування:  python 07_orchestration/run_pipeline.py setup --with-rls
---
--- Важливо: materialized views у mart рахуються від імені власника,
--- тому RLS діє на прямі запити до dwh.* (наприклад, Power BI підключений до dwh).
--- =====================================================================
 
 CREATE TABLE IF NOT EXISTS security.analyst_country_access (
     db_user  NAME         NOT NULL,     -- login-роль аналітика
@@ -37,6 +28,3 @@ CREATE POLICY p_sales_etl_all ON dwh.sales_fact TO etl_user USING (TRUE) WITH CH
 DROP POLICY IF EXISTS p_sales_admin_all ON dwh.sales_fact;
 CREATE POLICY p_sales_admin_all ON dwh.sales_fact TO admin USING (TRUE) WITH CHECK (TRUE);
 
--- Приклад (виконати вручну):
---   CREATE ROLE analyst_pl LOGIN PASSWORD '***' IN ROLE analyst;
---   INSERT INTO security.analyst_country_access VALUES ('analyst_pl', 'Poland');
