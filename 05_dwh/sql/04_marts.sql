@@ -1,16 +1,9 @@
--- =====================================================================
--- 05_dwh / 04_marts.sql
--- Семантичний шар + вітрини для Power BI.
--- Вітрини - похідні дані, тому при setup їх перестворюємо (DROP + CREATE),
--- а під час кожного запуску конвеєра оновлюємо функцією mart.refresh_all().
--- =====================================================================
-
 DROP MATERIALIZED VIEW IF EXISTS mart.mv_revenue_monthly;
 DROP MATERIALIZED VIEW IF EXISTS mart.mv_top_customers;
 DROP MATERIALIZED VIEW IF EXISTS mart.mv_top_products;
 DROP MATERIALIZED VIEW IF EXISTS mart.mv_sales_by_category;
 
--- ---------- Семантичний view: факт + всі виміри ----------------------
+-- ----------  факт + всі виміри ----------------------
 -- Виручка (is_revenue) = усі замовлення, крім скасованих і повернених.
 CREATE OR REPLACE VIEW dwh.v_sales AS
 SELECT
