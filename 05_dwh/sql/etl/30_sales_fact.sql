@@ -1,12 +1,4 @@
--- =====================================================================
--- 05_dwh / etl / 30_sales_fact.sql
--- Завантаження факту продажів.
---   * customer_sk шукаємо "на дату замовлення" (point-in-time lookup по SCD2):
---       order_date BETWEEN valid_from AND valid_to
---     => старі замовлення лишаються прив'язаними до старої версії клієнта.
---   * Ідемпотентність: UNIQUE(order_id) + INSERT ... ON CONFLICT DO UPDATE,
---     причому UPDATE відбувається лише коли значення реально змінились.
--- =====================================================================
+
 WITH valid AS (
     SELECT * FROM staging.stg_orders WHERE dq_errors IS NULL
 ),
