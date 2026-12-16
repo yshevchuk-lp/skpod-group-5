@@ -2,14 +2,14 @@
 CREATE TABLE IF NOT EXISTS etl.etl_run (
     run_id         BIGSERIAL PRIMARY KEY,
     pipeline_name  TEXT        NOT NULL DEFAULT 'customers_dwh',
-    as_of_date     DATE        NOT NULL,                 -- бізнес-дата завантаження (для SCD2)
+    as_of_date     DATE        NOT NULL,                 
     status         VARCHAR(20) NOT NULL DEFAULT 'RUNNING'
                    CHECK (status IN ('RUNNING', 'SUCCESS', 'FAILED')),
     started_at     TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
     finished_at    TIMESTAMPTZ,
-    triggered_by   TEXT,                                 -- хто/що запустив (user, cron, airflow)
+    triggered_by   TEXT,                                
     host           TEXT,
-    args           JSONB,                                -- параметри запуску
+    args           JSONB,                                
     error_message  TEXT
 );
 
