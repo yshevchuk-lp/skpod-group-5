@@ -1,16 +1,3 @@
--- =====================================================================
--- 06_roles_access / roles.sql      (виконується в базі customers_dwh)
--- Групові ролі (NOLOGIN). Реальні користувачі логіняться під своїми
--- login-ролями, які є членами груп (див. README, розділ "Ролі").
---
---   admin    - повний доступ до всіх шарів сховища, керує ролями
---   etl_user - технічна роль конвеєра: читає staging, пише dwh/etl,
---              НЕ може DELETE/TRUNCATE у dwh (історія SCD2 захищена),
---              оновлює вітрини лише через mart.refresh_all()
---   analyst  - тільки читання dwh + mart, без доступу до staging/etl
--- Скрипт ідемпотентний.
--- =====================================================================
-
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'admin')    THEN CREATE ROLE admin    NOLOGIN; END IF;
@@ -53,8 +40,8 @@ GRANT EXECUTE ON FUNCTION mart.refresh_all() TO etl_user;
 
 -- ---------- analyst ---------------------------------------------------
 GRANT USAGE ON SCHEMA dwh, mart TO analyst;
-GRANT SELECT ON ALL TABLES IN SCHEMA dwh, mart TO analyst;   -- включно з views/matviews
-REVOKE ALL ON SCHEMA staging, etl FROM analyst;               -- явно: немає доступу до сирих даних і карантину
+GRANT SELECT ON ALL TABLES IN SCHEMA dwh, mart TO analyst;  
+REVOKE ALL ON SCHEMA staging, etl FROM analyst;               
 
 -- ---------- Права за замовчуванням для нових об'єктів ----------------
 -- (діє для об'єктів, які створюватиме роль, що виконує цей скрипт)
