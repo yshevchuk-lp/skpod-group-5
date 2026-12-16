@@ -1,5 +1,4 @@
--- =====================================================================
--- 05_dwh / 03_star_schema.sql
+
 -- Star Schema:
 --                     dim_date
 --                        |
@@ -8,20 +7,20 @@
 --                     dim_date (delivery_date_key, role-playing)
 --
 -- Зерно факту: 1 рядок = 1 замовлення (order_id; в OLTP одне замовлення = один товар).
--- =====================================================================
+
 
 -- ---------- dim_date ------------------------------------------------
 CREATE TABLE IF NOT EXISTS dwh.dim_date (
-    date_key       INT PRIMARY KEY,              -- YYYYMMDD
+    date_key       INT PRIMARY KEY,              
     full_date      DATE        NOT NULL UNIQUE,
     year           INT         NOT NULL,
     quarter        INT         NOT NULL,
     month          INT         NOT NULL,
     month_name     VARCHAR(12) NOT NULL,
-    year_month     CHAR(7)     NOT NULL,         -- '2024-03'
-    week_of_year   INT         NOT NULL,         -- ISO week
+    year_month     CHAR(7)     NOT NULL,         
+    week_of_year   INT         NOT NULL,        
     day_of_month   INT         NOT NULL,
-    day_of_week    INT         NOT NULL,         -- 1 = Monday ... 7 = Sunday (ISO)
+    day_of_week    INT         NOT NULL,         
     day_name       VARCHAR(12) NOT NULL,
     is_weekend     BOOLEAN     NOT NULL
 );
@@ -33,9 +32,9 @@ CREATE TABLE IF NOT EXISTS dwh.dim_product (
     product_name        VARCHAR(150) NOT NULL,
     category_id         INT          NOT NULL,
     category_name       VARCHAR(100) NOT NULL,
-    top_category_name   VARCHAR(100) NOT NULL,          -- корінь ієрархії (рекурсивний CTE)
+    top_category_name   VARCHAR(100) NOT NULL,          
     category_level      INT          NOT NULL,
-    category_path       TEXT         NOT NULL,          -- 'Tech & Office > Electronics'
+    category_path       TEXT         NOT NULL,          
     base_price_usd      NUMERIC(10, 2),
     inserted_run_id     BIGINT,
     updated_run_id      BIGINT,
@@ -44,12 +43,11 @@ CREATE TABLE IF NOT EXISTS dwh.dim_product (
 );
 
 -- ---------- dim_customer (SCD Type 2) --------------------------------
--- SCD2-атрибути (зміна => нова версія): country, membership_tier,
---                                        newsletter_subscribed, churned
--- SCD1-атрибути (перезапис у всіх версіях): age, gender,
---                                        acquisition_channel, registration_date
+-- SCD2-атрибути (зміна => нова версія): country, membership_tier, newsletter_subscribed, churned                                    
+-- SCD1-атрибути (перезапис у всіх версіях): age, gender,  acquisition_channel, registration_date
+                                 
 CREATE TABLE IF NOT EXISTS dwh.dim_customer (
-    customer_sk            BIGSERIAL PRIMARY KEY,         -- surrogate key (на нього посилається факт)
+    customer_sk            BIGSERIAL PRIMARY KEY,         -- surrogate key 
     customer_id            VARCHAR(20)  NOT NULL,         -- natural/business key
     -- SCD2
     country                VARCHAR(100),
