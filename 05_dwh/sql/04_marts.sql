@@ -111,8 +111,7 @@ LEFT JOIN etl.etl_log l ON l.run_id = r.run_id
 GROUP BY r.run_id;
 
 -- ---------- Функція оновлення вітрин ---------------------------------
--- SECURITY DEFINER: etl_user може оновити вітрини, не будучи їх власником
--- (REFRESH MATERIALIZED VIEW вимагає прав власника).
+
 CREATE OR REPLACE FUNCTION mart.refresh_all()
 RETURNS INTEGER
 LANGUAGE plpgsql
