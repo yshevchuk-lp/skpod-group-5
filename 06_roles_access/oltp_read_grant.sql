@@ -1,8 +1,3 @@
--- =====================================================================
--- 06_roles_access / oltp_read_grant.sql   (виконується в базі customers_oltp)
--- Конвеєр (etl_user) має право лише ЧИТАТИ джерело. Admin - повний доступ.
--- Ролі admin/etl_user створюються в roles.sql (ролі в PostgreSQL спільні для всього сервера).
--- =====================================================================
 DO $$
 BEGIN
     EXECUTE format('GRANT CONNECT ON DATABASE %I TO etl_user, admin', current_database());
