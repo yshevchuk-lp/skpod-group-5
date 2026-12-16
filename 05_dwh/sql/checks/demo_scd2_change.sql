@@ -1,7 +1,4 @@
 
--- 05_dwh / checks / demo_scd2_change.sql
-
-
 -- Три клієнти змінюють атрибути, за якими ведеться історія:
 UPDATE customers SET membership_tier = 'Platinum'                 WHERE customer_id = (SELECT MIN(customer_id) FROM customers);
 UPDATE customers SET country = 'Poland', newsletter_subscribed = TRUE
