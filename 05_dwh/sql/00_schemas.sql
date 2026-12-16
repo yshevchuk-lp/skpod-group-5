@@ -1,13 +1,3 @@
--- =====================================================================
--- 05_dwh / 00_schemas.sql
--- Шари сховища (база customers_dwh):
---   staging  - "сирі" копії таблиць OLTP на час одного запуску (truncate + load)
---   dwh      - Star Schema: dim_date, dim_product, dim_customer (SCD2), sales_fact
---   mart     - вітрини для Power BI (materialized views), оновлюються в кінці конвеєра
---   etl      - службові таблиці: etl_run, etl_log, rejected_rows
---   security - довідник доступу для Row-Level Security (опціонально)
--- Скрипт ідемпотентний: можна запускати скільки завгодно разів.
--- =====================================================================
 
 CREATE SCHEMA IF NOT EXISTS staging;
 CREATE SCHEMA IF NOT EXISTS dwh;
