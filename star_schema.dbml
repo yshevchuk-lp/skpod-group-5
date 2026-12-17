@@ -1,4 +1,4 @@
-// ERD Star Schema - вставте цей текст на https://dbdiagram.io/d  (Export -> PNG для звіту)
+
 Project customers_dwh {
   database_type: 'PostgreSQL'
   Note: 'Star Schema: sales_fact + dim_date, dim_product, dim_customer (SCD Type 2)'
