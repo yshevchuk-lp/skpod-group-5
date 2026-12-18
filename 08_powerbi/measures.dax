@@ -1,0 +1,72 @@
+// Base
+
+Orders = COUNTROWS ( sales_fact )
+
+Gross Sales = SUM ( sales_fact[total_amount_usd] )
+
+Revenue =
+CALCULATE (
+    SUM ( sales_fact[total_amount_usd] ),
+    NOT sales_fact[order_status] IN { "Cancelled", "Returned" }
+)
+
+Revenue Orders =
+CALCULATE (
+    COUNTROWS ( sales_fact ),
+    NOT sales_fact[order_status] IN { "Cancelled", "Returned" }
+)
+
+Avg Check = DIVIDE ( [Revenue], [Revenue Orders] )
+
+Units Sold =
+CALCULATE (
+    SUM ( sales_fact[quantity] ),
+    NOT sales_fact[order_status] IN { "Cancelled", "Returned" }
+)
+
+// Time intelligence
+
+Revenue PM = CALCULATE ( [Revenue], DATEADD ( dim_date[full_date], -1, MONTH ) )
+
+Revenue MoM % =
+IF (
+    NOT ISBLANK ( [Revenue] ),
+    DIVIDE ( [Revenue] - [Revenue PM], [Revenue PM] )
+)
+
+Revenue PY = CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( dim_date[full_date] ) )
+
+Revenue YoY % =
+IF (
+    NOT ISBLANK ( [Revenue] ),
+    DIVIDE ( [Revenue] - [Revenue PY], [Revenue PY] )
+)
+
+Revenue YTD = TOTALYTD ( [Revenue], dim_date[full_date] )
+
+// Ranking
+
+Customer Rank =
+IF (
+    HASONEVALUE ( dim_customer[customer_id] ),
+    RANKX ( ALL ( dim_customer[customer_id] ), [Revenue], , DESC, DENSE )
+)
+
+Product Rank =
+IF (
+    HASONEVALUE ( dim_product[product_name] ),
+    RANKX ( ALL ( dim_product[product_name] ), [Revenue], , DESC, DENSE )
+)
+
+// Delivery date (inactive relationship)
+
+Delivered Orders by Delivery Date =
+CALCULATE (
+    COUNTROWS ( sales_fact ),
+    USERELATIONSHIP ( sales_fact[delivery_date_key], dim_date[date_key] ),
+    sales_fact[order_status] = "Delivered"
+)
+
+// What-if, parameter 'Price Change' (-20..30)
+
+Revenue Scenario = [Revenue] * ( 1 + [Price Change Value] / 100 )
